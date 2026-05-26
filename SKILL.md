@@ -44,7 +44,15 @@ cat > /tmp/2026-02-05-my-preview.html << 'HTMLEOF'
 HTMLEOF
 ```
 
-**No need to add annotation scripts** — pagedrop.ai automatically injects the revision and annotation UI.
+**Default share path:** use `/g/USER/GIST_ID`. This is the normal Pagedrop route; it injects the revision and annotation UI at the edge.
+
+**Large-file fallback:** if a drop is too large for `/g/` injection or returns a 503, use `/h/USER/GIST_ID`. The `/h/` route streams the raw gist HTML without edge body rewriting, so the HTML itself must include the Pagedrop bootstrap script before `</body>`:
+
+```html
+<script src="https://pagedrop.ai/pagedrop.js"></script>
+```
+
+Because `/g/` and `/h/` serve the same gist, it is safe for large drops to keep this script in the HTML even when someone opens the `/g/` URL. The `/g/` injector avoids double-loading Pagedrop UI when the bootstrap script is already present. Do not remove it from `/h/` drops unless the author explicitly wants to forego annotations, auth, sharing, and revision UI.
 
 ### 2. Upload and share
 
@@ -111,7 +119,8 @@ In your Markdown:
 
 Convert the gist URL to a pagedrop URL:
 - Gist: `https://gist.github.com/USER/GIST_ID`
-- Pagedrop: `https://pagedrop.ai/g/USER/GIST_ID`
+- Pagedrop: `https://pagedrop.ai/g/USER/GIST_ID` (default)
+- Large/passthrough Pagedrop: `https://pagedrop.ai/h/USER/GIST_ID` (use when `/g/` is too large or returns 503; requires the bootstrap script above)
 
 Send the pagedrop.ai URL. Works on phone, tablet, desktop.
 
@@ -151,6 +160,7 @@ GitHub keeps all revisions — accessible via the revision bar or API.
 **Cache behavior:**
 - `/g/USER/GIST_ID` — latest version (cached ~5 min)
 - `/g/USER/GIST_ID/SHA` — specific revision (cached longer, immutable)
+- `/h/USER/GIST_ID` — large-file passthrough route; requires the drop HTML to include `https://pagedrop.ai/pagedrop.js`
 - `/s/TOKEN` — share link (cached ~1 min)
 
 ---
